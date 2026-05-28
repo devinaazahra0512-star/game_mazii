@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mazii Game</title>
+    <style>
+        :root {
+            --bg-dark: #1e2530;
+            --bg-light: #f0f4f8;
+            --panel-dark: #252e3d;
+            --panel-light: #ffffff;
+            --text-dark: #ffffff;
+            --text-light: #1e2530;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #12161f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+
+        /* Game Container simulasi Layar HP */
+        #game-container {
+            width: 360px;
+            height: 740px;
+            background-color: var(--bg-dark);
+            border: 8px solid #2d3748;
+            border-radius: 36px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            transition: background 0.3s;
+        }
+
+        #game-container.light-theme {
+            background-color: var(--bg-light);
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 24px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .active {
+            display: flex;
+        }
+
+        /* --- UTILITY BUTTONS --- */
+        .btn-circle {
+            width: 40px;
+            height: 40px;
+            background: #2d3748;
+            border: 2px solid #4a5568;
+            border-radius: 10px;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 0 #1a202c;
+        }
+        .btn-circle:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* --- 1. MAIN MENU SCREEN --- */
+        #menu-screen {
+            justify-content: center;
+            gap: 15px;
+        }
+        .game-title {
+            font-size: 54px;
+            font-weight: bold;
+            color: #fff3db;
+            text-shadow: 4px 4px 0px #b08947, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            position: relative;
+        }
+        .menu-btn {
+            width: 80%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px solid rgba(0,0,0,0.2);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        .menu-btn:active {
+            transform: translateY(6px);
+            box-shadow: none;
+        }
+        .btn-play { background: #5b7a43; box-shadow: 0 6px 0 #3c522c; }
+        .btn-level { background: #42597a; box-shadow: 0 6px 0 #2a3b52; }
+        .btn-settings { background: #8e6743; box-shadow: 0 6px 0 #5e432b; }
+        .btn-about { background: #4a5568; box-shadow: 0 6px 0 #2d3748; }
+
+        /* --- 2. LEVEL SCREEN --- */
+        .header-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .screen-title {
+            font-size: 24px;
+            color: #fff3db;
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .level-item {
+            background: #2d3748;
+            border: 3px solid #1a202c;
+            border-radius: 16px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1a202c;
+        }
+        .level-item.unlocked {
+            background: #5b7a43;
+            border-color: #3c522c;
+            box-shadow: 0 4px 0 #3c522c;
+        }
+        .level-item:active:not(.locked) {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        .level-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .stars {
+            color: #ffd700;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .info-panel {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            text-align: center;
+            color: #a0aec0;
+            border: 1px dashed #4a5568;
+        }
+
+        /* --- 3. SETTINGS SCREEN --- */
+        .settings-box {
+            width: 100%;
+            background: var(--panel-dark);
+            border-radius: 20px;
+            padding: 20px;
+            border: 2px solid #2d3748;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        #game-container.light-theme .settings-box {
+            background: var(--panel-light);
+            border-color: #cbd5e0;
+            color: var(--text-light);
+        }
+        .setting-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .setting-label {
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .setting-control input[type="range"] {
+            flex: 1;
+            accent-color: #5b7a43;
+        }
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 8px;
+            background: #2d3748;
+            border: 2px solid #4a5568;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .toggle-btn.active {
+            background: #5b7a43;
+            border-color: #719a51;
+        }
+
+        /* --- 4. GAMEPLAY SCREEN (LABIRIN) --- */
+        .stats-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.2);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        #maze-board {
+            width: 312px;
+            height: 312px;
+            background: #1a202c;
+            border: 4px solid #2d3748;
+            border-radius: 16px;
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            position: relative;
+        }
+        .cell {
+            width: 100%;
+            height: 100%;
+        }
+        .wall {
+            background-color: #4a5568;
+            border: 1px solid #2d3748;
+        }
+        .path {
+            background-color: #2d3748;
+        }
+        #player {
+            width: 80%;
+            height: 80%;
+            background: #ffcc00;
+            border-radius: 4px;
+            position: absolute;
+            transition: all 0.1s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10px;
+        }
+        #player::before {
+            content: '👀';
+        }
+        .star-item {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: scale(0.8); }
+            to { transform: scale(1.1); }
+        }
+        .exit-door {
+            background-color: #1a202c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            border: 2px dashed #e53e3e;
+        }
+        
+        /* Hint / Lampu */
+        .hint-section {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+            background: rgba(0,0,0,0.1);
+            padding: 8px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        /* D-PAD CONTROLLER */
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 140px;
+            height: 140px;
+            margin-top: auto;
+        }
+        .dpad-btn {
+            background: #2d3748;
+            border: 2px solid #4a5568;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1a202c;
+        }
+        .dpad-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .dpad-up { grid-column: 2; border-radius: 10px 10px 0 0; }
+        .dpad-left { grid-column: 1; grid-row: 2; border-radius: 10px 0 0 10px; }
+        .dpad-right { grid-column: 3; grid-row: 2; border-radius: 0 10px 10px 0; }
+        .dpad-down { grid-column: 2; grid-row: 3; border-radius: 0 0 10px 10px; }
+
+        /* --- 5. ABOUT SCREEN --- */
+        .about-box {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #2d3748;
+            border-radius: 16px;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #cbd5e0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <div id="menu-screen" class="screen active">
+        <div class="game-title">Mazii</div>
+        <button class="menu-btn btn-play" onclick="navigateTo('game-screen'); startLevel(1);">▶ <span data-lang="play">PLAY</span></button>
+        <button class="menu-btn btn-level" onclick="navigateTo('level-screen')">🎛 <span data-lang="level">LEVEL</span></button>
+        <button class="menu-btn btn-settings" onclick="navigateTo('settings-screen')">⚙ <span data-lang="settings">SETTINGS</span></button>
+        <button class="menu-btn btn-about" onclick="navigateTo('about-screen')">ℹ <span data-lang="about">ABOUT</span></button>
+    </div>
+
+    <div id="level-screen" class="screen">
+        <div class="header-bar">
+            <button class="btn-circle" onclick="navigateTo('menu-screen')">←</button>
+            <h2 class="screen-title" data-lang="pilih_level">PILIH LEVEL</h2>
+            <div style="width:40px;"></div>
+        </div>
+        <div class="level-grid" id="level-grid-container">
+            </div>
+        <div class="info-panel" id="level-info-text">
+            Selesaikan level sebelumnya untuk membuka level berikutnya!
+        </div>
+    </div>
+
+    <div id="settings-screen" class="screen">
+        <div class="header-bar">
+            <div></div>
+            <h2 class="screen-title" data-lang="settings_title">SETTINGS</h2>
+            <button class="btn-circle" onclick="navigateTo('menu-screen')">✕</button>
+        </div>
+        <div class="settings-box">
+            <div class="setting-row">
+                <div class="setting-label"><span>Music</span><span id="v-music">50%</span></div>
+                <div class="setting-control">🎵 <input type="range" id="slider-music" min="0" max="100" value="50" oninput="updateSettings()"></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span>Sfx Sound</span><span id="v-sfx">80%</span></div>
+                <div class="setting-control">🔊 <input type="range" id="slider-sfx" min="0" max="100" value="80" oninput="updateSettings()"></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span>Mute</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn" id="mute-on" onclick="setMute(true)">ON ✓</button>
+                    <button class="toggle-btn active" id="mute-off" onclick="setMute(false)">OFF</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span>Sensitivity</span><span id="v-sens">135%</span></div>
+                <div class="setting-control">⚡ <input type="range" id="slider-sens" min="50" max="200" value="135" oninput="updateSettings()"></div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span data-lang="theme">Theme</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" id="theme-dark" onclick="setTheme('dark')">Dark</button>
+                    <button class="toggle-btn" id="theme-light" onclick="setTheme('light')">Light</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span>Resolusi</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="setBtnActive(this)">HD</button>
+                    <button class="toggle-btn" onclick="setBtnActive(this)">Standard</button>
+                    <button class="toggle-btn" onclick="setBtnActive(this)">Smooth</button>
+                </div>
+            </div>
+            <div class="setting-row">
+                <div class="setting-label"><span data-lang="bahasa">Bahasa</span></div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" id="lang-id" onclick="setLanguage('id')">Indonesia</button>
+                    <button class="toggle-btn" id="lang-en" onclick="setLanguage('en')">Inggris</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="header-bar">
+            <button class="btn-circle" onclick="navigateTo('level-screen'); stopTimer();">←</button>
+            <h2 class="screen-title" id="game-level-title">LEVEL 1</h2>
+            <button class="btn-circle" onclick="alert('Game Paused')">‖</button>
+        </div>
+        
+        <div class="stats-bar">
+            <div>⭐ <span id="star-count">0/3</span></div>
+            <div>⏱️ <span id="timer-text">00:00</span></div>
+            <div>👣 <span id="step-count">0</span></div>
+        </div>
+
+        <div id="maze-board">
+            <div id="player"></div>
+        </div>
+
+        <div class="hint-section">
+            <span id="hint-text">Arahkan karakter ke pintu keluar dan kumpulkan semua bintang!</span>
+            <button class="btn-circle" style="width:50px;" onclick="useHint()">💡 <span id="hint-count">3</span></button>
+        </div>
+
+        <div class="dpad">
+            <button class="dpad-btn dpad-up" onclick="movePlayer(0, -1)">▲</button>
+            <button class="dpad-btn dpad-left" onclick="movePlayer(-1, 0)">◀</button>
+            <button class="dpad-btn dpad-right" onclick="movePlayer(1, 0)">▶</button>
+            <button class="dpad-btn dpad-down" onclick="movePlayer(0, 1)">▼</button>
+        </div>
+    </div>
+
+    <div id="about-screen" class="screen">
+        <div class="header-bar">
+            <button class="btn-circle" onclick="navigateTo('menu-screen')">←</button>
+            <h2 class="screen-title">ABOUT</h2>
+            <div style="width:40px;"></div>
+        </div>
+        <div class="about-box">
+            <h3>Mazii Game v1.0</h3>
+            <p>Game edukasi petualangan labirin interaktif cerdas.</p>
+            <p>Dikembangkan khusus menggunakan implementasi web teknologi ringan berkecepatan tinggi.</p>
+            <p>© 2026 Mazii Studio</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- STATE MANAGEMENT ---
+    let currentLanguage = 'id';
+    let playerPos = { x: 1, y: 1 };
+    let steps = 0;
+    let starsCollected = 0;
+    let timerInterval;
+    let secondsElapsed = 0;
+    let hintRemaining = 3;
+
+    // Data Progres Level Pemain
+    const levelData = [
+        { id: 1, unlocked: true, stars: 3 },
+        { id: 2, unlocked: true, stars: 3 },
+        { id: 3, unlocked: true, stars: 2 },
+        { id: 4, unlocked: false, stars: 0 },
+        { id: 5, unlocked: false, stars: 0 },
+        { id: 6, unlocked: false, stars: 0 },
+        { id: 7, unlocked: false, stars: 0 },
+        { id: 8, unlocked: false, stars: 0 },
+        { id: 9, unlocked: false, stars: 0 },
+        { id: 10, unlocked: false, stars: 0 },
+    ];
+
+    // Struktur Peta Labirin Level 1 (Ukuran GRID 10x10)
+    // 1 = Dinding (Wall), 0 = Jalan (Path), 2 = Bintang, 3 = Pintu Keluar
+    const mazeMap = [
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 0, 1, 0, 0, 0, 1, 2, 1],
+        [1, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        [1, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+        [1, 0, 1, 1, 1, 1, 1, 1, 0, 1],
+        [1, 0, 0, 0, 1, 2, 0, 1, 0, 1],
+        [1, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+        [1, 2, 1, 0, 0, 0, 1, 3, 0, 1],
+        [1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    ];
+
+    const cellSize = 31.2; // 312px / 10 kolom
+
+    // Kamus Bahasa Tradisional ringkas
+    const dictionary = {
+        id: {
+            play: "PLAY", level: "LEVEL", settings: "SETTINGS", about: "ABOUT",
+            pilih_level: "PILIH LEVEL", settings_title: "PENGATURAN", theme: "Tema",
+            bahasa: "Bahasa", info_level: "Selesaikan level sebelumnya untuk membuka level berikutnya!",
+            hint_msg: "Arahkan karakter ke pintu keluar dan kumpulkan semua bintang!"
+        },
+        en: {
+            play: "PLAY", level: "LEVEL", settings: "SETTINGS", about: "ABOUT",
+            pilih_level: "SELECT LEVEL", settings_title: "SETTINGS", theme: "Theme",
+            bahasa: "Language", info_level: "Clear previous level to unlock the next one!",
+            hint_msg: "Guide the character to the exit and collect all stars!"
+        }
+    };
+
+    // --- NAVIGATION LOGIC ---
+    function navigateTo(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        if(screenId === 'level-screen') renderLevelGrid();
+    }
+
+    // --- SETTINGS LOGIC ---
+    function updateSettings() {
+        document.getElementById('v-music').innerText = document.getElementById('slider-music').value + '%';
+        document.getElementById('v-sfx').innerText = document.getElementById('slider-sfx').value + '%';
+        document.getElementById('v-sens').innerText = document.getElementById('slider-sens').value + '%';
+    }
+
+    function setMute(status) {
+        document.getElementById('mute-on').classList.toggle('active', status);
+        document.getElementById('mute-off').classList.toggle('active', !status);
+    }
+
+    function setTheme(theme) {
+        const container = document.getElementById('game-container');
+        document.getElementById('theme-dark').classList.toggle('active', theme === 'dark');
+        document.getElementById('theme-light').classList.toggle('active', theme === 'light');
+        if(theme === 'light') container.classList.add('light-theme');
+        else container.classList.remove('light-theme');
+    }
+
+    function setLanguage(lang) {
+        currentLanguage = lang;
+        document.getElementById('lang-id').classList.toggle('active', lang === 'id');
+        document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+        
+        // Terjemahkan elemen teks bertanda data-lang
+        document.querySelectorAll('[data-lang]').forEach(el => {
+            const key = el.getAttribute('data-lang');
+            el.innerText = dictionary[lang][key];
+        });
+        document.getElementById('level-info-text').innerText = dictionary[lang]['info-level'] || dictionary[lang]['info_level'];
+        document.getElementById('hint-text').innerText = dictionary[lang]['hint_msg'];
+    }
+
+    function setBtnActive(button) {
+        const siblings = button.parentNode.querySelectorAll('.toggle-btn');
+        siblings.forEach(s => s.classList.remove('active'));
+        button.classList.add('active');
+    }
+
+    // --- RENDER LEVEL GRID ---
+    function renderLevelGrid() {
+        const grid = document.getElementById('level-grid-container');
+        grid.innerHTML = '';
+        levelData.forEach(lvl => {
+            const item = document.createElement('div');
+            item.className = `level-item ${lvl.unlocked ? 'unlocked' : 'locked'}`;
+            
+            let starHtml = '';
+            if (lvl.unlocked) {
+                starHtml = '<div class="stars">';
+                for(let i=0; i<3; i++) starHtml += i < lvl.stars ? '★' : '☆';
+                starHtml += '</div>';
+            } else {
+                starHtml = '<div style="font-size:18px;">🔒</div>';
+            }
+
+            item.innerHTML = `<div>Level ${lvl.id}</div>${starHtml}`;
+            if(lvl.unlocked) {
+                item.onclick = () => { navigateTo('game-screen'); startLevel(lvl.id); };
+            }
+            grid.appendChild(item);
+        });
+    }
+
+    // --- GAME ENGINE / MAZE LOGIC ---
+    function startLevel(lvlId) {
+        document.getElementById('game-level-title').innerText = `LEVEL ${lvlId}`;
+        playerPos = { x: 1, y: 1 };
+        steps = 0;
+        starsCollected = 0;
+        secondsElapsed = 0;
+        
+        document.getElementById('step-count').innerText = steps;
+        document.getElementById('star-count').innerText = `${starsCollected}/3`;
+        
+        renderMaze();
+        updatePlayerUI();
+        startTimer();
+    }
+
+    function renderMaze() {
+        const board = document.getElementById('maze-board');
+        // Bersihkan item lama (kecuali player)
+        board.querySelectorAll('.cell').forEach(el => el.remove());
+
+        for (let r = 0; r < mazeMap.length; r++) {
+            for (let c = 0; c < mazeMap[r].length; c++) {
+                const type = mazeMap[r][c];
+                if(type !== 0) {
+                    const cell = document.createElement('div');
+                    cell.style.position = 'absolute';
+                    cell.style.left = (c * cellSize) + 'px';
+                    cell.style.top = (r * cellSize) + 'px';
+                    cell.style.width = cellSize + 'px';
+                    cell.style.height = cellSize + 'px';
+                    cell.id = `cell-${c}-${r}`;
+
+                    if(type === 1) cell.className = 'cell wall';
+                    else if(type === 2) cell.innerHTML = '<div class="cell star-item">⭐</div>';
+                    else if(type === 3) cell.className = 'cell exit-door';
+
+                    board.appendChild(cell);
+                }
+            }
+        }
+    }
+
+    function updatePlayerUI() {
+        const pEl = document.getElementById('player');
+        pEl.style.left = (playerPos.x * cellSize + (cellSize * 0.1)) + 'px';
+        pEl.style.top = (playerPos.y * cellSize + (cellSize * 0.1)) + 'px';
+        pEl.style.width = (cellSize * 0.8) + 'px';
+        pEl.style.height = (cellSize * 0.8) + 'px';
+    }
+
+    function movePlayer(dx, dy) {
+        let targetX = playerPos.x + dx;
+        let targetY = playerPos.y + dy;
+
+        // Cek Batasan Grid & Tabrakan Dinding (Anti-Bug Sistem)
+        if (targetY >= 0 && targetY < mazeMap.length && targetX >= 0 && targetX < mazeMap[targetY].length) {
+            if (mazeMap[targetY][targetX] !== 1) { 
+                playerPos.x = targetX;
+                playerPos.y = targetY;
+                steps++;
+                document.getElementById('step-count').innerText = steps;
+                
+                // Logika Ambil Bintang
+                if(mazeMap[targetY][targetX] === 2) {
+                    mazeMap[targetY][targetX] = 0; // Hapus data bintang di peta
+                    const starCell = document.getElementById(`cell-${targetX}-${targetY}`);
+                    if(starCell) starCell.remove();
+                    starsCollected++;
+                    document.getElementById('star-count').innerText = `${starsCollected}/3`;
+                }
+
+                // Logika Finish Pintu Keluar
+                if(mazeMap[targetY][targetX] === 3) {
+                    stopTimer();
+                    setTimeout(() => {
+                        alert(`🎉 Selamat! Anda Berhasil Menyelesaikan Level 1!\nLangkah: ${steps}\nWaktu: ${document.getElementById('timer-text').innerText}\nBintang didapat: ${starsCollected}`);
+                        navigateTo('level-screen');
+                    }, 100);
+                }
+
+                updatePlayerUI();
+            }
+        }
+    }
+
+    // --- TIMING & HINTS ---
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            secondsElapsed++;
+            let mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+            let secs = (secondsElapsed % 60).toString().padStart(2, '0');
+            document.getElementById('timer-text').innerText = `${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function useHint() {
+        if(hintRemaining > 0) {
+            hintRemaining--;
+            document.getElementById('hint-count').innerText = hintRemaining;
+            alert("💡 Petunjuk: Berjalanlah ke arah Tengah bawah lalu ke Kanan menuju Goa.");
+        } else {
+            alert("Bantuan petunjuk sudah habis!");
+        }
+    }
+
+    // Mendukung kontrol pergerakan arah menggunakan Keyboard Komputer
+    window.addEventListener('keydown', (e) => {
+        if(!document.getElementById('game-screen').classList.contains('active')) return;
+        if(e.key === 'ArrowUp' || e.key === 'w') movePlayer(0, -1);
+        if(e.key === 'ArrowDown' || e.key === 's') movePlayer(0, 1);
+        if(e.key === 'ArrowLeft' || e.key === 'a') movePlayer(-1, 0);
+        if(e.key === 'ArrowRight' || e.key === 'd') movePlayer(1, 0);
+    });
+
+</script>
+</body>
+</html>
